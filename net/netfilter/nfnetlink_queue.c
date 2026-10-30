@@ -443,9 +443,14 @@ nfqnl_build_packet_message(struct net *net, struct nfqnl_instance *queue,
 
 	case NFQNL_COPY_PACKET:
 		if (!(queue->flags & NFQA_CFG_F_GSO) &&
-		    entskb->ip_summed == CHECKSUM_PARTIAL &&
-		    nf_queue_checksum_help(entskb))
-			return NULL;
+		    entskb->ip_summed == CHECKSUM_PARTIAL) {
+			if (entskb->protocol == htons(ETH_P_IP) &&
+			    (!pskb_network_may_pull(entskb, sizeof(struct iphdr)) ||
+			     ip_check_csum_start(entskb)))
+				return NULL;
+			if (skb_checksum_help(entskb))
+				return NULL;
+		}
 
 		data_len = READ_ONCE(queue->copy_range);
 		if (data_len > entskb->len)
