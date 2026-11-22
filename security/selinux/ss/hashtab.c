@@ -87,13 +87,13 @@ void *hashtab_search(struct hashtab *h, const void *key)
 
 	hvalue = h->hash_value(h, key);
 	cur = h->htable[hvalue];
-	while (cur && h->keycmp(h, key, cur->key) > 0)
+	while (cur) {
+		if (h->keycmp(h, key, cur->key) == 0)
+			return cur->datum;
 		cur = cur->next;
+	}
 
-	if (!cur || (h->keycmp(h, key, cur->key) != 0))
-		return NULL;
-
-	return cur->datum;
+	return NULL;
 }
 
 void hashtab_destroy(struct hashtab *h)
