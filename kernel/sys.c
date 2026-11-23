@@ -1096,7 +1096,7 @@ static int do_getpgid(pid_t pid)
 	else {
 		retval = -ESRCH;
 		p = find_task_by_vpid(pid);
-		if (!p)
+		if (!p || !ptrace_may_access(p, PTRACE_MODE_READ_FSCREDS))
 			goto out;
 		grp = task_pgrp(p);
 		if (!grp)
@@ -1138,7 +1138,7 @@ SYSCALL_DEFINE1(getsid, pid_t, pid)
 	else {
 		retval = -ESRCH;
 		p = find_task_by_vpid(pid);
-		if (!p)
+		if (!p || !ptrace_may_access(p, PTRACE_MODE_READ_FSCREDS))
 			goto out;
 		sid = task_session(p);
 		if (!sid)
