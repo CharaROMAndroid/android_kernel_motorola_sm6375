@@ -1481,7 +1481,7 @@ static int kernel_migrate_pages(pid_t pid, unsigned long maxnode,
 	/* Find the mm_struct */
 	rcu_read_lock();
 	task = pid ? find_task_by_vpid(pid) : current;
-	if (!task) {
+	if (!task || !ptrace_may_access(task, PTRACE_MODE_READ_FSCREDS)) {
 		rcu_read_unlock();
 		err = -ESRCH;
 		goto out;
