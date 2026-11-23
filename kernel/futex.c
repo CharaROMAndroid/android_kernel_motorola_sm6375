@@ -3530,6 +3530,10 @@ SYSCALL_DEFINE3(get_robust_list, int, pid,
 			goto err_unlock;
 	}
 
+	ret = -ESRCH;
+	if (!ptrace_may_access(p, PTRACE_MODE_READ_FSCREDS))
+		goto err_unlock;
+
 	ret = -EPERM;
 	if (!ptrace_may_access(p, PTRACE_MODE_READ_REALCREDS))
 		goto err_unlock;
@@ -4089,6 +4093,10 @@ COMPAT_SYSCALL_DEFINE3(get_robust_list, int, pid,
 		if (!p)
 			goto err_unlock;
 	}
+
+	ret = -ESRCH;
+	if (!ptrace_may_access(p, PTRACE_MODE_READ_FSCREDS))
+		goto err_unlock;
 
 	ret = -EPERM;
 	if (!ptrace_may_access(p, PTRACE_MODE_READ_REALCREDS))
