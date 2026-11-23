@@ -1639,7 +1639,7 @@ SYSCALL_DEFINE4(prlimit64, pid_t, pid, unsigned int, resource,
 
 	rcu_read_lock();
 	tsk = pid ? find_task_by_vpid(pid) : current;
-	if (!tsk) {
+	if (!tsk || !ptrace_may_access(tsk, PTRACE_MODE_READ_FSCREDS)) {
 		rcu_read_unlock();
 		return -ESRCH;
 	}
