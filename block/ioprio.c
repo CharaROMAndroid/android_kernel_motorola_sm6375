@@ -20,6 +20,7 @@
  * See also Documentation/block/ioprio.rst
  *
  */
+#include <linux/ptrace.h>
 #include <linux/gfp.h>
 #include <linux/kernel.h>
 #include <linux/export.h>
@@ -111,7 +112,7 @@ SYSCALL_DEFINE3(ioprio_set, int, which, int, who, int, ioprio)
 				p = current;
 			else
 				p = find_task_by_vpid(who);
-			if (p)
+			if (p && ptrace_may_access(p, PTRACE_MODE_READ_FSCREDS))
 				ret = set_task_ioprio(p, ioprio);
 			break;
 		case IOPRIO_WHO_PGRP:
@@ -120,6 +121,8 @@ SYSCALL_DEFINE3(ioprio_set, int, which, int, who, int, ioprio)
 			else
 				pgrp = find_vpid(who);
 			do_each_pid_thread(pgrp, PIDTYPE_PGID, p) {
+				if (!ptrace_may_access(p, PTRACE_MODE_READ_FSCREDS))
+					continue;
 				ret = set_task_ioprio(p, ioprio);
 				if (ret)
 					break;
@@ -139,7 +142,8 @@ SYSCALL_DEFINE3(ioprio_set, int, which, int, who, int, ioprio)
 
 			for_each_process_thread(g, p) {
 				if (!uid_eq(task_uid(p), uid) ||
-				    !task_pid_vnr(p))
+				    !task_pid_vnr(p) ||
+				    !ptrace_may_access(p, PTRACE_MODE_READ_FSCREDS))
 					continue;
 				ret = set_task_ioprio(p, ioprio);
 				if (ret)
@@ -199,7 +203,7 @@ SYSCALL_DEFINE2(ioprio_get, int, which, int, who)
 				p = current;
 			else
 				p = find_task_by_vpid(who);
-			if (p)
+			if (p && ptrace_may_access(p, PTRACE_MODE_READ_FSCREDS))
 				ret = get_task_ioprio(p);
 			break;
 		case IOPRIO_WHO_PGRP:
@@ -209,6 +213,8 @@ SYSCALL_DEFINE2(ioprio_get, int, which, int, who)
 				pgrp = find_vpid(who);
 			read_lock(&tasklist_lock);
 			do_each_pid_thread(pgrp, PIDTYPE_PGID, p) {
+				if (!ptrace_may_access(p, PTRACE_MODE_READ_FSCREDS))
+					continue;
 				tmpio = get_task_ioprio(p);
 				if (tmpio < 0)
 					continue;
@@ -232,7 +238,8 @@ SYSCALL_DEFINE2(ioprio_get, int, which, int, who)
 
 			for_each_process_thread(g, p) {
 				if (!uid_eq(task_uid(p), user->uid) ||
-				    !task_pid_vnr(p))
+				    !task_pid_vnr(p) ||
+				    !ptrace_may_access(p, PTRACE_MODE_READ_FSCREDS))
 					continue;
 				tmpio = get_task_ioprio(p);
 				if (tmpio < 0)
