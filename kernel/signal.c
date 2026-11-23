@@ -855,11 +855,23 @@ static int check_kill_permission(int sig, struct kernel_siginfo *info,
 				break;
 			/* fall through */
 		default:
-			return -EPERM;
+			error = -EPERM;
+			goto out;
 		}
 	}
 
-	return security_task_kill(t, info, sig, NULL);
+	error = security_task_kill(t, info, sig, NULL);
+out:
+	/* Keep privileged Android signal senders and permitted signals intact. */
+	if (error == -EPERM && !sig &&
+	    !uid_eq(current_euid(), GLOBAL_ROOT_UID) &&
+	    !uid_eq(current_euid(), KUIDT_INIT(1000)) &&
+	    !is_global_init(current) &&
+	    !ns_capable(__task_cred(t)->user_ns, CAP_KILL) &&
+	    !ptrace_may_access(t, PTRACE_MODE_READ_FSCREDS))
+		return -ESRCH;
+
+	return error;
 }
 
 /**
