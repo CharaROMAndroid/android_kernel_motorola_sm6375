@@ -224,7 +224,7 @@ SYSCALL_DEFINE3(setpriority, int, which, int, who, int, niceval)
 			p = find_task_by_vpid(who);
 		else
 			p = current;
-		if (p)
+		if (p && ptrace_may_access(p, PTRACE_MODE_READ_FSCREDS))
 			error = set_one_prio(p, niceval, error);
 		break;
 	case PRIO_PGRP:
@@ -233,6 +233,8 @@ SYSCALL_DEFINE3(setpriority, int, which, int, who, int, niceval)
 		else
 			pgrp = task_pgrp(current);
 		do_each_pid_thread(pgrp, PIDTYPE_PGID, p) {
+			if (!ptrace_may_access(p, PTRACE_MODE_READ_FSCREDS))
+				continue;
 			error = set_one_prio(p, niceval, error);
 		} while_each_pid_thread(pgrp, PIDTYPE_PGID, p);
 		break;
@@ -247,7 +249,8 @@ SYSCALL_DEFINE3(setpriority, int, which, int, who, int, niceval)
 				goto out_unlock;	/* No processes for this user */
 		}
 		do_each_thread(g, p) {
-			if (uid_eq(task_uid(p), uid) && task_pid_vnr(p))
+			if (uid_eq(task_uid(p), uid) && task_pid_vnr(p) &&
+			    ptrace_may_access(p, PTRACE_MODE_READ_FSCREDS))
 				error = set_one_prio(p, niceval, error);
 		} while_each_thread(g, p);
 		if (!uid_eq(uid, cred->uid))
