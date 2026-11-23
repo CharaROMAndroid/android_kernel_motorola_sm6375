@@ -10,6 +10,7 @@
 
 #define pr_fmt(fmt) KBUILD_MODNAME ": " fmt
 
+#include <linux/ptrace.h>
 #include <linux/audit.h>
 #include <linux/capability.h>
 #include <linux/mm.h>
@@ -124,7 +125,8 @@ static inline int cap_get_target_pid(pid_t pid, kernel_cap_t *pEp,
 		rcu_read_lock();
 
 		target = find_task_by_vpid(pid);
-		if (!target)
+		if (!target ||
+		    !ptrace_may_access(target, PTRACE_MODE_READ_FSCREDS))
 			ret = -ESRCH;
 		else
 			ret = security_capget(target, pEp, pIp, pPp);
