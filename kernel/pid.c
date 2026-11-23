@@ -27,6 +27,7 @@
  *
  */
 
+#include <linux/ptrace.h>
 #include <linux/mm.h>
 #include <linux/export.h>
 #include <linux/slab.h>
@@ -559,6 +560,7 @@ SYSCALL_DEFINE2(pidfd_open, pid_t, pid, unsigned int, flags)
 {
 	int fd, ret;
 	struct pid *p;
+	struct task_struct *task;
 
 	if (flags)
 		return -EINVAL;
@@ -572,7 +574,10 @@ SYSCALL_DEFINE2(pidfd_open, pid_t, pid, unsigned int, flags)
 
 	ret = 0;
 	rcu_read_lock();
-	if (!pid_task(p, PIDTYPE_TGID))
+	task = pid_task(p, PIDTYPE_PID);
+	if (!task || !ptrace_may_access(task, PTRACE_MODE_READ_FSCREDS))
+		ret = -ESRCH;
+	else if (!pid_task(p, PIDTYPE_TGID))
 		ret = -EINVAL;
 	rcu_read_unlock();
 
