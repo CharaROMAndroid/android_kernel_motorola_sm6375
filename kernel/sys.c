@@ -287,7 +287,7 @@ SYSCALL_DEFINE2(getpriority, int, which, int, who)
 			p = find_task_by_vpid(who);
 		else
 			p = current;
-		if (p) {
+		if (p && ptrace_may_access(p, PTRACE_MODE_READ_FSCREDS)) {
 			niceval = nice_to_rlimit(task_nice(p));
 			if (niceval > retval)
 				retval = niceval;
@@ -299,6 +299,8 @@ SYSCALL_DEFINE2(getpriority, int, which, int, who)
 		else
 			pgrp = task_pgrp(current);
 		do_each_pid_thread(pgrp, PIDTYPE_PGID, p) {
+			if (!ptrace_may_access(p, PTRACE_MODE_READ_FSCREDS))
+				continue;
 			niceval = nice_to_rlimit(task_nice(p));
 			if (niceval > retval)
 				retval = niceval;
@@ -315,7 +317,8 @@ SYSCALL_DEFINE2(getpriority, int, which, int, who)
 				goto out_unlock;	/* No processes for this user */
 		}
 		do_each_thread(g, p) {
-			if (uid_eq(task_uid(p), uid) && task_pid_vnr(p)) {
+			if (uid_eq(task_uid(p), uid) && task_pid_vnr(p) &&
+			    ptrace_may_access(p, PTRACE_MODE_READ_FSCREDS)) {
 				niceval = nice_to_rlimit(task_nice(p));
 				if (niceval > retval)
 					retval = niceval;
