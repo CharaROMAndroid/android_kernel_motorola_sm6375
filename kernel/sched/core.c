@@ -6,6 +6,7 @@
  *
  *  Copyright (C) 1991-2002  Linus Torvalds
  */
+#include <linux/ptrace.h>
 #include "sched.h"
 
 #include <linux/nospec.h>
@@ -5629,7 +5630,7 @@ SYSCALL_DEFINE1(sched_getscheduler, pid_t, pid)
 	retval = -ESRCH;
 	rcu_read_lock();
 	p = find_process_by_pid(pid);
-	if (p) {
+	if (p && ptrace_may_access(p, PTRACE_MODE_READ_FSCREDS)) {
 		retval = security_task_getscheduler(p);
 		if (!retval)
 			retval = p->policy
@@ -5659,7 +5660,7 @@ SYSCALL_DEFINE2(sched_getparam, pid_t, pid, struct sched_param __user *, param)
 	rcu_read_lock();
 	p = find_process_by_pid(pid);
 	retval = -ESRCH;
-	if (!p)
+	if (!p || !ptrace_may_access(p, PTRACE_MODE_READ_FSCREDS))
 		goto out_unlock;
 
 	retval = security_task_getscheduler(p);
@@ -5742,7 +5743,7 @@ SYSCALL_DEFINE4(sched_getattr, pid_t, pid, struct sched_attr __user *, uattr,
 	rcu_read_lock();
 	p = find_process_by_pid(pid);
 	retval = -ESRCH;
-	if (!p)
+	if (!p || !ptrace_may_access(p, PTRACE_MODE_READ_FSCREDS))
 		goto out_unlock;
 
 	retval = security_task_getscheduler(p);
@@ -5992,7 +5993,7 @@ long sched_getaffinity(pid_t pid, struct cpumask *mask)
 
 	retval = -ESRCH;
 	p = find_process_by_pid(pid);
-	if (!p)
+	if (!p || !ptrace_may_access(p, PTRACE_MODE_READ_FSCREDS))
 		goto out_unlock;
 
 	retval = security_task_getscheduler(p);
@@ -6340,7 +6341,7 @@ static int sched_rr_get_interval(pid_t pid, struct timespec64 *t)
 	retval = -ESRCH;
 	rcu_read_lock();
 	p = find_process_by_pid(pid);
-	if (!p)
+	if (!p || !ptrace_may_access(p, PTRACE_MODE_READ_FSCREDS))
 		goto out_unlock;
 
 	retval = security_task_getscheduler(p);
