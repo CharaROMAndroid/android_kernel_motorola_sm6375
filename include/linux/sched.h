@@ -971,6 +971,11 @@ struct task_struct {
 	unsigned			use_memdelay:1;
 #endif
 
+#ifndef __GENKSYMS__
+	/* Save dumpability in existing bitfield padding; preserve module CRCs. */
+	unsigned user_dumpable:1;
+#endif
+
 	unsigned long			atomic_flags; /* Flags requiring atomic access. */
 
 	struct restart_block		restart_block;
