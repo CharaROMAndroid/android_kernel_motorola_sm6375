@@ -3828,6 +3828,9 @@ try_onemore:
 			f2fs_err(sbi, "Need to recover fsync data");
 			goto free_meta;
 		}
+
+		if (err > 0)
+			err = 0;
 	}
 
 	/*
