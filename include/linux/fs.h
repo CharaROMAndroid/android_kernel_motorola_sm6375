@@ -1929,7 +1929,8 @@ struct file_operations {
 				   loff_t len, unsigned int remap_flags);
 	int (*fadvise)(struct file *, loff_t, loff_t, int);
 
-	ANDROID_KABI_RESERVE(1);
+	/* Pollfree queues cannot be safely polled by this io_uring. */
+	ANDROID_KABI_USE(1, bool may_pollfree);
 	ANDROID_KABI_RESERVE(2);
 	ANDROID_KABI_RESERVE(3);
 	ANDROID_KABI_RESERVE(4);

@@ -6920,6 +6920,7 @@ int binder_transaction_log_show(struct seq_file *m, void *unused)
 }
 
 const struct file_operations binder_fops = {
+	.may_pollfree = true,
 	.owner = THIS_MODULE,
 	.poll = binder_poll,
 	.unlocked_ioctl = binder_ioctl,
