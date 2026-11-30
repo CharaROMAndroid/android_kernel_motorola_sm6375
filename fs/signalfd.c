@@ -241,6 +241,7 @@ static void signalfd_show_fdinfo(struct seq_file *m, struct file *f)
 #endif
 
 static const struct file_operations signalfd_fops = {
+	.may_pollfree = true,
 #ifdef CONFIG_PROC_FS
 	.show_fdinfo	= signalfd_show_fdinfo,
 #endif

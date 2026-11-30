@@ -1897,6 +1897,8 @@ static int io_poll_add(struct io_kiocb *req, const struct io_uring_sqe *sqe)
 		return -EINVAL;
 	if (!poll->file)
 		return -EBADF;
+	if (poll->file->f_op->may_pollfree)
+		return -EOPNOTSUPP;
 
 	req->submit.sqe = NULL;
 	INIT_WORK(&req->work, io_poll_complete_work);
