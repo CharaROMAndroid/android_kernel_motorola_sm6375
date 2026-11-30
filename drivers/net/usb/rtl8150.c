@@ -696,7 +696,7 @@ static netdev_tx_t rtl8150_start_xmit(struct sk_buff *skb,
 {
 	rtl8150_t *dev = netdev_priv(netdev);
 	int res;
-	unsigned int count;
+	unsigned int count, skb_len;
 
 	/* pad the frame and ensure terminating USB packet, datasheet 9.2.3 */
 	count = max_t(unsigned int, skb->len, ETH_ZLEN);
@@ -708,6 +708,7 @@ static netdev_tx_t rtl8150_start_xmit(struct sk_buff *skb,
 	}
 
 	netif_stop_queue(netdev);
+	skb_len = skb->len;
 	dev->tx_skb = skb;
 	usb_fill_bulk_urb(dev->tx_urb, dev->udev, usb_sndbulkpipe(dev->udev, 2),
 		      skb->data, count, write_bulk_callback, dev);
@@ -729,7 +730,7 @@ static netdev_tx_t rtl8150_start_xmit(struct sk_buff *skb,
 		dev_kfree_skb_any(skb);
 	} else {
 		netdev->stats.tx_packets++;
-		netdev->stats.tx_bytes += skb->len;
+		netdev->stats.tx_bytes += skb_len;
 		netif_trans_update(netdev);
 	}
 
