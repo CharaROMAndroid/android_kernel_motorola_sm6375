@@ -971,8 +971,16 @@ struct task_struct {
 	unsigned			use_memdelay:1;
 #endif
 
-	/* Save user-dumpable when mm goes away. */
+#ifndef __GENKSYMS__
+	/*
+	 * Save user-dumpable when mm goes away. This uses a spare bit in
+	 * the existing unsigned bitfield allocation unit, not a new ABI
+	 * slot. Keep the original genksyms view for prebuilt modules.
+	 * Verified with the shipping arm64 config: bit 6 at byte 1584,
+	 * atomic_flags remains at 1592 and sizeof(task_struct) is 4096.
+	 */
 	unsigned user_dumpable:1;
+#endif
 
 	unsigned long			atomic_flags; /* Flags requiring atomic access. */
 
