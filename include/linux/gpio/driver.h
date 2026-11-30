@@ -201,6 +201,18 @@ struct gpio_irq_chip {
 	 */
 	bool threaded;
 
+#ifndef __GENKSYMS__
+	/* Occupies existing padding after threaded; keep the module ABI intact. */
+	/**
+	 * @initialized:
+	 *
+	 * Flag to track GPIO chip irq member's initialization.
+	 * This flag will make sure GPIO chip irq members are not used
+	 * before they are initialized.
+	 */
+	bool initialized;
+#endif
+
 	/**
 	 * @init_hw: optional routine to initialize hardware before
 	 * an IRQ chip will be added. This is quite useful when
