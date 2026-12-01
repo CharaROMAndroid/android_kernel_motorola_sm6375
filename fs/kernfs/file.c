@@ -959,6 +959,8 @@ void kernfs_notify(struct kernfs_node *kn)
 EXPORT_SYMBOL_GPL(kernfs_notify);
 
 const struct file_operations kernfs_file_fops = {
+	/* Cgroup PSI queues can disappear while the file remains open. */
+	.may_pollfree	= true,
 	.read		= kernfs_fop_read,
 	.write		= kernfs_fop_write,
 	.llseek		= generic_file_llseek,
