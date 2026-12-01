@@ -2941,6 +2941,7 @@ SYSCALL_DEFINE5(remap_file_pages, unsigned long, start, unsigned long, size,
 	struct mm_struct *mm = current->mm;
 	struct vm_area_struct *vma;
 	unsigned long populate = 0;
+	unsigned long vm_flags;
 	unsigned long ret = -EINVAL;
 	struct file *file;
 
@@ -2959,12 +2960,41 @@ SYSCALL_DEFINE5(remap_file_pages, unsigned long, start, unsigned long, size,
 	if (pgoff + (size >> PAGE_SHIFT) < pgoff)
 		return ret;
 
-	if (down_write_killable(&mm->mmap_sem))
+	if (down_read_killable(&mm->mmap_sem))
 		return -EINTR;
 
 	vma = find_vma(mm, start);
+	if (!vma || start < vma->vm_start ||
+	    !(vma->vm_flags & VM_SHARED) || !vma->vm_file) {
+		up_read(&mm->mmap_sem);
+		return -EINVAL;
+	}
 
-	if (!vma || !(vma->vm_flags & VM_SHARED))
+	vm_flags = vma->vm_flags;
+	prot |= vm_flags & VM_READ ? PROT_READ : 0;
+	prot |= vm_flags & VM_WRITE ? PROT_WRITE : 0;
+	prot |= vm_flags & VM_EXEC ? PROT_EXEC : 0;
+	flags &= MAP_NONBLOCK;
+	flags |= MAP_SHARED | MAP_FIXED | MAP_POPULATE;
+	if (vm_flags & VM_LOCKED)
+		flags |= MAP_LOCKED;
+	file = get_file(vma->vm_file);
+	up_read(&mm->mmap_sem);
+
+	/* LSM hooks may take mmap_sem; use only the pinned file here. */
+	ret = security_mmap_file(file, prot, flags);
+	if (ret)
+		goto out_fput;
+
+	if (down_write_killable(&mm->mmap_sem)) {
+		ret = -EINTR;
+		goto out_fput;
+	}
+	ret = -EINVAL;
+
+	vma = find_vma(mm, start);
+
+	if (!vma || vma->vm_flags != vm_flags || vma->vm_file != file)
 		goto out;
 
 	if (start < vma->vm_start)
@@ -2992,12 +3022,6 @@ SYSCALL_DEFINE5(remap_file_pages, unsigned long, start, unsigned long, size,
 			goto out;
 	}
 
-	prot |= vma->vm_flags & VM_READ ? PROT_READ : 0;
-	prot |= vma->vm_flags & VM_WRITE ? PROT_WRITE : 0;
-	prot |= vma->vm_flags & VM_EXEC ? PROT_EXEC : 0;
-
-	flags &= MAP_NONBLOCK;
-	flags |= MAP_SHARED | MAP_FIXED | MAP_POPULATE;
 	if (vma->vm_flags & VM_LOCKED) {
 		struct vm_area_struct *tmp;
 		flags |= MAP_LOCKED;
@@ -3017,12 +3041,12 @@ SYSCALL_DEFINE5(remap_file_pages, unsigned long, start, unsigned long, size,
 		}
 	}
 
-	file = get_file(vma->vm_file);
-	ret = do_mmap_pgoff(vma->vm_file, start, size,
+	ret = do_mmap_pgoff(file, start, size,
 			prot, flags, pgoff, &populate, NULL);
-	fput(file);
 out:
 	up_write(&mm->mmap_sem);
+out_fput:
+	fput(file);
 	if (populate)
 		mm_populate(ret, populate);
 	if (!IS_ERR_VALUE(ret))
